@@ -4,7 +4,7 @@
 {
 const N = 100, TAU = Math.PI * 2;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const C = { pink: '#FD44A5', yellow: '#FEC41E', orange: '#FD8C04', purple: '#CF44F3', blue: '#5092FD', green: '#97BD3A', blush: '#FCEAF2', ink: '#150A12', faded: '#E8C5D5', dim: '#49363F' };
+const C = { pink: '#FD44A5', yellow: '#FEC41E', orange: '#FD8C04', purple: '#CF44F3', blue: '#5092FD', green: '#97BD3A', blush: '#FCEAF2', ink: '#150A12', faded: '#E8C5D5', dim: '#49363F', rose: '#E03188', greyed: '#D9B3C6', mute: '#A98FA0' };
 const rgb = Object.fromEntries(Object.entries(C).map(([k, h]) => [k, [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))]));
 const CANDY = ['pink', 'yellow', 'purple', 'blue', 'orange', 'green'];
 const ONPINK = ['yellow', 'purple', 'blue', 'orange', 'green', 'blush'];
@@ -44,6 +44,14 @@ const noClaw = (x, y) => ({ x, y, s: 20, r: 0, a: 0 });
 const SCENES = {
   hero: (el, w, h, t) => ({ s: burst(w, h, 18, ONPINK, t), claw: bigClaw(w, h, t) }),
 
+  drift(el, w, h) {
+    const d = w / 12, l = clamp(d * 1.15, 26, 62), out = [];
+    for (let k = 0; k < 12; k++) out.push(sp(d * (k + .5), h * .22, l, 1.2 + (R[k][3] - .5) * .25, k < 6 ? 'pink' : 'faded'));
+    const row = [1, 0, 2, 1, 2, 0], pal = ['blue', 'yellow', 'purple', 'green', 'orange', 'blue'];
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 12; k++) { const hit = k > 5 && row[k - 6] === r; out.push(sp(d * (k + .5), h * (.61 + r * .16), l * (hit ? 1 : .55), 1.2 + (R[out.length][3] - .5) * .25, hit ? pal[k - 6] : 'faded')); }
+    return { s: fill(out, w, h), claw: noClaw(w * .2, h * .2) };
+  },
+
   share(el, w, h) {
     const on = Math.round(+num(el, 'share')), dx = w / 10, dy = h / 10;
     return { s: rows(N, dx / 2, dy / 2, 10, dx, dy, Math.min(dx, dy) * .92, k => k < on ? CANDY[k % 6] : 'faded'), claw: noClaw(w * .5, h * .5) };
@@ -64,7 +72,7 @@ const SCENES = {
 
   year(el, w, h) {
     const d = w / 12, l = clamp(h * .22, 44, 86), P = ONPINK;
-    return { s: fill([...rows(12, d * .4, h * .28, 12, d, 0, l, k => P[(k * 5) % 6]), ...rows(12, d * .4, h * .8, 12, d, 0, l, () => 'ink')], w, h), claw: noClaw(w * .9, h * .8) };
+    return { s: fill([...rows(12, d * .4, h * .28, 12, d, 0, l, k => k ? 'rose' : 'yellow'), ...rows(12, d * .4, h * .8, 12, d, 0, l, k => P[(k * 5) % 6])], w, h), claw: noClaw(w * .9, h * .8) };
   },
 
   funnel(el, w, h) {
@@ -97,14 +105,13 @@ const SCENES = {
     return { s: fill([], w, h), claw: { x: w - s * .5, y: s * .44, s, r: lost ? .5 : 0, a: lost ? .35 : 1 } };
   },
 
-  map(el, w, h) {
-    const small = w < 620, l = small ? 24 : 40, out = [];
-    const pile = (n, x, y, sx, sy, c) => { for (let k = 0; k < n; k++) { const i = out.length, a = k * 2.4, d = Math.sqrt((k + .5) / n); out.push(sp(x + Math.cos(a) * d * sx, y + Math.sin(a) * d * sy, l, R[i][2] * TAU, c(k))); } };
-    const f = () => 'faded', sx = w * .14, sy = h * .085;
-    pile(16, w * .24, h * (small ? .2 : .24), sx, sy, f); pile(16, w * .24, h * .68, sx, sy, f); pile(16, w * .76, h * .68, sx, sy, f);
-    const s = Math.min(w * .34, h * .27), ring = small ? .62 : .82;
-    for (let k = 0; k < 14; k++) { const i = out.length, a = k / 14 * TAU; out.push(sp(w * .76 + Math.cos(a) * s * ring, h * .17 + Math.sin(a) * s * .52, l, R[i][2] * TAU, CANDY[k % 6])); }
-    return { s: fill(out, w, h), claw: { x: w * .76, y: h * .17, s, r: 0, a: 1 } };
+  games(el, w, h) {
+    const A = el.querySelector('.g1'), B = el.querySelector('.g2'), out = [], l = w < 720 ? 24 : 38;
+    const box = e => [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight], [ax, ay, aw, ah] = box(A), [bx, by, bw, bh] = box(B);
+    for (let k = 0; k < 64; k++) { const a = k * 2.4, d = Math.sqrt((k + .5) / 64); out.push(sp(ax + aw * .5 + Math.cos(a) * d * aw * .4, ay + ah * .34 + Math.sin(a) * d * ah * .25, l, R[k][2] * TAU, k % 16 ? 'greyed' : 'mute')); }
+    const s = Math.min(bw * .5, bh * .5), cy = by + bh * .34;
+    for (let k = 0; k < 18; k++) { const a = k / 18 * TAU; out.push(sp(bx + bw * .5 + Math.cos(a) * Math.min(bw * .43, s * .95), cy + Math.sin(a) * s * .62, l, R[k + 64][2] * TAU, ONPINK[k % 6])); }
+    return { s: fill(out, w, h), claw: { x: bx + bw * .5, y: cy, s, r: 0, a: 1 } };
   },
 
   growth(el, w, h) {
@@ -204,36 +211,46 @@ function highlight() {
   if (now !== current) { current = now; links.forEach(l => l.classList.toggle('on', l.hash === '#' + now?.id)); }
 }
 
-// Try it: the highest price that still wins, never under the floor
-const SHELF = 68, usd = v => '$' + (v % 1 ? v.toFixed(2) : v);
-function play() {
-  const rival = +$('#rival').value, floor = +$('#floor').value, member = $('#member').checked;
-  const perks = [$('#points').checked && ['double points', .5, 2], $('#serum').checked && ['a travel-size serum', .5, 8]].filter(Boolean);
-  const worth = perks.reduce((s, p) => s + p[2], 0), cost = perks.reduce((s, p) => s + p[1], 0);
-  const price = Math.min(SHELF, rival + worth), won = price >= floor;
-  $('#rivalOut').textContent = usd(rival); $('#floorOut').textContent = usd(floor);
-  const extra = perks.map(p => p[0]).join(' and '), who = member ? 'Dana is a member' : 'Dana can join the club free, in one tap';
-  const lines = [['them', `Reorder Dana’s usual moisturizer. Another store has it at ${usd(rival)}.`]];
-  if (won) {
-    lines.push(['us', `${who}. ${price === SHELF ? `It’s ${usd(SHELF)}` : `${usd(price)} for her`}${extra ? `, plus ${extra}` : ''}.${price < SHELF ? ` The shelf price stays ${usd(SHELF)}.` : ''}`]);
-    lines.push(['them', member ? 'Deal. Ordering from the club.' : 'Deal. Joining, then ordering from the club.']);
-  } else {
-    lines.push(['us', `The best member offer is ${usd(floor)}${extra ? `, plus ${extra}` : ''}. We don’t go lower.`], ['them', 'Ordering from the other store.']);
+// Try it: BearClaw opens one dollar above the other store, then matches it and
+// adds perks if the agent pushes back. It never goes under the floor.
+const usd = v => '$' + (v % 1 ? v.toFixed(2) : v), make = (t, x, c = '') => Object.assign(document.createElement(t), { textContent: x, className: c });
+const LOW = 56, HIGH = 82, spot = v => (v - LOW) / (HIGH - LOW) * 100 + '%';
+function deal() {
+  const shelf = +$('#shelf').value, rival = +$('#rival').value, floor = Math.min(shelf, +$('#floor').value), member = $('#member').checked;
+  const ship = $('#ship').checked, gifts = [$('#serum').checked && ['a travel-size serum', .5, 8], $('#points').checked && ['double points', .5, 2]].filter(Boolean);
+  const open = Math.min(shelf, Math.max(floor, rival + 1)), last = Math.min(shelf, Math.max(floor, rival));
+  const hello = member ? 'Dana is a member.' : 'Dana can join free at our checkout.', post = ship ? ', free next-day delivery' : '';
+  const say = [['them', `Another store has it at ${usd(rival)}. Can you do better?`]];
+  let price = open, worth = ship ? 3 : 0, cost = ship ? 1 : 0, won = open <= rival;
+  say.push(['us', `${hello} ${usd(open)}${post}.`]);
+  if (!won) {
+    const gap = open - rival, bundle = gifts.map(g => g[0]).join(' and ');
+    say.push(['them', `Still ${usd(gap)} more.`]);
+    price = last; gifts.forEach(g => { cost += g[1]; worth += g[2]; });
+    won = price <= rival || worth > price - rival;
+    say.push(['us', price < open || bundle ? `${usd(price)}${bundle ? `, plus ${bundle}` : ''}. Final offer.` : `${usd(price)} is our final offer.`]);
   }
-  const who1 = document.createElement('p'); who1.className = 'who'; who1.append(Object.assign(document.createElement('span'), { textContent: 'BearClaw' }), Object.assign(document.createElement('span'), { textContent: 'Dana’s agent' }));
-  $('#talkbox').replaceChildren(who1, ...lines.map(([c, x]) => Object.assign(document.createElement('p'), { className: c, textContent: x })));
-  const res = $('#result'), el = (t, x, c = '') => Object.assign(document.createElement(t), { textContent: x, className: c });
-  res.classList.toggle('lost', !won);
-  const ul = document.createElement('ul'), give = SHELF - price + cost;
-  ul.append(...(won ? ['Pick won', `Shelf price held at ${usd(SHELF)}`, member ? 'Member kept' : 'New member joined'] : ['Pick lost, and you see it', 'Floor respected', perks.length < 2 ? 'Try adding a perk' : 'Shelf price held']).map(x => el('li', x)));
-  res.replaceChildren(el('p', won ? 'Dana pays' : 'BearClaw stops at'), el('b', usd(won ? price : floor), 'big'), el('p', won ? (give ? `The win costs you ${usd(give)} on this order` : 'The win costs you nothing') : 'Your floor is a hard limit'), ul);
+  const over = price - rival;
+  say.push(['them', won ? (over > 0 ? 'The extras are worth more than the gap. Deal.' : 'Deal.') : 'Ordering from the other store.']);
+  return { shelf, rival, floor, member, open, price, worth, cost, won, over, say };
+}
+function play(gap) {
+  const d = deal(), slow = calm.matches ? 0 : gap;
+  for (const k of ['shelf', 'rival', 'floor']) $(`#${k}Out`).textContent = usd(d[k]);
+  const who = make('p', '', 'who'); who.append(make('span', 'BearClaw'), make('span', 'Dana’s agent'));
+  $('#talkbox').replaceChildren(who, ...d.say.map(([c, x], i) => { const b = make('p', x, c); b.style.animationDelay = i * slow + 'ms'; return b; }));
+  const line = $('#line').style; line.setProperty('--rival', spot(d.rival)); line.setProperty('--floor', spot(d.floor)); line.setProperty('--shelf', spot(d.shelf)); line.setProperty('--offer', spot(d.price));
+  $('#kOffer').textContent = usd(d.price); $('#kRival').textContent = usd(d.rival); $('#kShelf').textContent = usd(d.shelf); $('#kFloor').textContent = usd(d.floor);
+  $('#line').setAttribute('aria-label', `Your shelf price ${usd(d.shelf)}, other store ${usd(d.rival)}, your floor ${usd(d.floor)}, BearClaw’s offer ${usd(d.price)}`);
+  const extra = d.worth ? `plus ${usd(d.worth)} in perks` : 'with no perks';
+  const text = !d.won ? 'Your floor is a hard limit' : d.over > 0 ? `${usd(d.over)} above the other store, ${extra}` : d.over < 0 ? `Your price already wins, ${extra}` : `Same price as the other store, ${extra}`;
+  const give = d.shelf - d.price + d.cost, list = document.createElement('ul');
+  list.append(...(d.won ? [`Everyone else still pays ${usd(d.shelf)}`, give ? `This win costs you ${usd(give)}` : 'This win costs you nothing', d.member ? 'Member kept' : 'A new member can join at checkout'] : ['Order lost, and you know why', 'Floor respected', 'Try a lower floor or another perk']).map(x => make('li', x)));
+  $('#result').classList.toggle('lost', !d.won);
+  $('#result').replaceChildren(make('p', d.won ? 'Dana pays' : 'BearClaw stops at'), make('b', usd(d.price), 'big'), make('p', text), list);
+  $('#without').textContent = d.rival < d.shelf ? `your page says ${usd(d.shelf)}, no one answers the agent, and the order goes to the other store.` : 'your page already has the best price, so the agent may pick you today. It has no reason to come back tomorrow.';
   dirty = true;
 }
-$('#limits').addEventListener('input', play); play();
-
-$('#copy').addEventListener('click', async e => {
-  const b = e.currentTarget;
-  try { await navigator.clipboard.writeText(b.dataset.mail); b.textContent = 'Addresses copied'; } catch { b.textContent = 'Copy them below'; }
-  setTimeout(() => b.textContent = 'Copy addresses', 2500);
-});
+$('#limits').addEventListener('input', () => play(80)); play(0);
+new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { play(650); o.disconnect(); } }, { threshold: .4 }).observe($('#talkbox'));
 }
